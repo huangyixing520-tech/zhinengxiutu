@@ -14,6 +14,7 @@
       <span>像素工坊</span>
     </a>
     <div class="top-actions">
+      <button class="api-settings-button" id="openApiSettings" type="button"><span class="api-state" aria-hidden="true"></span><span id="apiStatusText">API 未配置</span></button>
       <button class="icon-button" id="themeToggle" type="button" aria-label="切换深浅模式">◐</button>
       <button class="avatar-button" type="button" aria-label="打开用户菜单">林</button>
     </div>
@@ -115,6 +116,35 @@
       <small>支持拖入多张图片自动创建任务</small>
     </button>
   </main>
+
+  <dialog class="api-dialog" id="apiDialog">
+    <form id="apiForm">
+      <header>
+        <div><h2>API 设置</h2><p>连接你自己的图片编辑模型</p></div>
+        <button class="dialog-close" type="button" id="closeApiSettings" aria-label="关闭 API 设置">×</button>
+      </header>
+      <div class="api-form-fields">
+        <label>
+          <span>接口地址</span>
+          <input id="apiEndpoint" type="url" placeholder="https://api.example.com/v1/images/edits" required>
+          <small>需支持浏览器跨域请求和 OpenAI 兼容的图片编辑格式</small>
+        </label>
+        <label>
+          <span>API Key</span>
+          <input id="apiKey" type="password" placeholder="sk-..." autocomplete="off" required>
+          <small>仅保存在当前浏览器会话，不会写入代码或上传到 GitHub</small>
+        </label>
+        <label>
+          <span>模型名称</span>
+          <input id="apiModel" type="text" placeholder="例如：nano-2" required>
+        </label>
+      </div>
+      <footer>
+        <button class="button secondary" id="clearApiSettings" type="button">清除配置</button>
+        <button class="button primary" type="submit">保存并使用</button>
+      </footer>
+    </form>
+  </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

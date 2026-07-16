@@ -85,6 +85,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .top-actions { display: flex; gap: 10px; }
+.api-settings-button { max-width: 260px; height: 36px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+.api-settings-button:hover { border-color: var(--accent); }
+.api-settings-button #apiStatusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.api-state { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.api-settings-button.configured .api-state { background: var(--accent); }
 .icon-button, .avatar-button {
   width: 36px;
   height: 36px;
@@ -251,6 +256,19 @@ select {
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 20; transform: translate(-50%, 18px); padding: 11px 16px; border: 1px solid var(--line); border-radius: 9px; background: var(--text); color: var(--surface); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.api-dialog { width: min(520px, calc(100% - 28px)); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 24px 80px rgba(10, 22, 17, .24); }
+.api-dialog::backdrop { background: rgba(8, 16, 13, .52); backdrop-filter: blur(4px); }
+.api-dialog form > header { display: flex; justify-content: space-between; align-items: start; padding: 22px 22px 17px; border-bottom: 1px solid var(--line); }
+.api-dialog h2 { margin: 0; font-size: 22px; letter-spacing: -.03em; }
+.api-dialog header p { margin: 5px 0 0; color: var(--muted); }
+.dialog-close { width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--surface-muted); color: var(--muted); font-size: 20px; }
+.api-form-fields { display: grid; gap: 16px; padding: 20px 22px; }
+.api-form-fields label { display: grid; gap: 7px; }
+.api-form-fields label > span { font-size: 13px; font-weight: 700; }
+.api-form-fields input { height: 42px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--text); }
+.api-form-fields small { color: var(--muted); line-height: 1.45; }
+.api-dialog footer { display: flex; justify-content: space-between; gap: 10px; padding: 15px 22px 20px; }
+
 @media (max-width: 1100px) {
   .task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .batch-panel { grid-template-columns: repeat(3, 1fr); }
@@ -260,6 +278,8 @@ select {
 
 @media (max-width: 720px) {
   .topbar { padding: 0 16px; }
+  .api-settings-button { width: 36px; padding: 0; justify-content: center; }
+  .api-settings-button #apiStatusText { display: none; }
   main { width: min(100% - 28px, 1500px); padding-top: 28px; }
   .intro { align-items: stretch; flex-direction: column; gap: 20px; }
   .intro-actions { display: grid; grid-template-columns: 1fr 1fr; }

@@ -5,6 +5,9 @@ let taskId = 0;
 let toastTimer;
 let workflowMode = 'free';
 let referenceImage = '';
+let apiConfig = null;
+try { apiConfig = JSON.parse(sessionStorage.getItem('pixelApiConfig') || 'null'); }
+catch { sessionStorage.removeItem('pixelApiConfig'); }
 const identityPrompt = '将画面中的模特替换为参考图中的人物，仅参考人物身份与面部特征，保持原图服装、姿势、构图、背景和光线不变，结果自然真实';
 
 function notify(message) {
@@ -53,8 +56,23 @@ async function loadImage(card, file) {
   setStatus(card, 'ready', '待生成');
 }
 
-function editImage(source, prompt, reference) {
-  // Prototype adapter: send source + prompt + reference to your Nano 2 image-edit API.
+async function editImage(source, prompt, reference) {
+  if (apiConfig) {
+    const form = new FormData();
+    form.append('model', apiConfig.model);
+    form.append('prompt', prompt);
+    form.append('image', await (await fetch(source)).blob(), 'source.png');
+    if (reference) form.append('image', await (await fetch(reference)).blob(), 'reference.png');
+    const response = await fetch(apiConfig.endpoint, { method: 'POST', headers: { Authorization: `Bearer ${apiConfig.key}` }, body: form });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error?.message || `API 请求失败 (${response.status})`);
+    const result = payload.data?.[0];
+    if (result?.b64_json) return `data:image/png;base64,${result.b64_json}`;
+    if (result?.url) return result.url;
+    throw new Error('API 没有返回图片，请检查接口格式');
+  }
+
+  // Local preview fallback when no API is configured.
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
@@ -121,9 +139,9 @@ async function generate(card) {
     card.querySelector('.history-button').disabled = false;
     card.querySelector('.download-button').disabled = false;
     setStatus(card, 'done', '已完成');
-  } catch {
+  } catch (error) {
     setStatus(card, 'error', '生成失败');
-    notify('图片处理失败，请重试');
+    notify(error.message || '图片处理失败，请重试');
   } finally {
     loading.hidden = true;
     button.disabled = false;
@@ -277,9 +295,43 @@ document.querySelector('#themeToggle').addEventListener('click', () => {
   localStorage.setItem('theme', dark ? 'light' : 'dark');
 });
 
+const apiDialog = document.querySelector('#apiDialog');
+function updateApiStatus() {
+  document.querySelector('#openApiSettings').classList.toggle('configured', Boolean(apiConfig));
+  document.querySelector('#apiStatusText').textContent = apiConfig ? `API 已配置 · ${apiConfig.model}` : 'API 未配置';
+}
+document.querySelector('#openApiSettings').addEventListener('click', () => {
+  document.querySelector('#apiEndpoint').value = apiConfig?.endpoint || '';
+  document.querySelector('#apiKey').value = apiConfig?.key || '';
+  document.querySelector('#apiModel').value = apiConfig?.model || '';
+  apiDialog.showModal();
+});
+document.querySelector('#closeApiSettings').addEventListener('click', () => apiDialog.close());
+document.querySelector('#apiForm').addEventListener('submit', event => {
+  event.preventDefault();
+  apiConfig = {
+    endpoint: document.querySelector('#apiEndpoint').value.trim(),
+    key: document.querySelector('#apiKey').value.trim(),
+    model: document.querySelector('#apiModel').value.trim()
+  };
+  sessionStorage.setItem('pixelApiConfig', JSON.stringify(apiConfig));
+  updateApiStatus();
+  apiDialog.close();
+  notify('API 已配置，生成任务将调用你的模型');
+});
+document.querySelector('#clearApiSettings').addEventListener('click', () => {
+  apiConfig = null;
+  sessionStorage.removeItem('pixelApiConfig');
+  document.querySelector('#apiForm').reset();
+  updateApiStatus();
+  apiDialog.close();
+  notify('API 配置已清除，已切回本地演示');
+});
+
 const savedTheme = localStorage.getItem('theme');
 if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+updateApiStatus();
 
 makeTask();
 makeTask();
