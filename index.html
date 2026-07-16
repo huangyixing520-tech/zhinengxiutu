@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="用自然语言批量完成图片精修">
+  <title>像素工坊 | 批量智能修图</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="像素工坊首页">
+      <span class="brand-mark">PX</span>
+      <span>像素工坊</span>
+    </a>
+    <div class="top-actions">
+      <button class="icon-button" id="themeToggle" type="button" aria-label="切换深浅模式">◐</button>
+      <button class="avatar-button" type="button" aria-label="打开用户菜单">林</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">AI 图片工作台</p>
+        <h1 id="page-title">批量智能修图</h1>
+        <p>上传图片，用一句话描述你想要的效果。每个任务独立处理，生成结果直接留在原卡片。</p>
+      </div>
+      <div class="intro-actions">
+        <button class="button secondary" id="addTaskTop" type="button">＋ 新建任务</button>
+        <button class="button primary" id="runAll" type="button">全部开始</button>
+      </div>
+    </section>
+
+    <section class="batch-panel" aria-label="批量设置">
+      <div class="batch-title">
+        <span>批量设置</span>
+        <small>应用到全部任务</small>
+      </div>
+      <label>
+        <span>模型</span>
+        <select id="globalModel">
+          <option>Nano 2</option>
+          <option>Nano 2 Pro</option>
+          <option>Banana Pro</option>
+        </select>
+      </label>
+      <label>
+        <span>比例</span>
+        <select id="globalRatio">
+          <option>原图</option>
+          <option>1:1</option>
+          <option>3:4</option>
+          <option>4:3</option>
+          <option>9:16</option>
+        </select>
+      </label>
+      <label>
+        <span>画质</span>
+        <select id="globalQuality">
+          <option>2K</option>
+          <option>4K</option>
+          <option>高清</option>
+        </select>
+      </label>
+      <button class="text-button" id="applyGlobal" type="button">应用全部</button>
+      <span class="batch-divider" aria-hidden="true"></span>
+      <button class="text-button danger" id="clearPrompts" type="button">清空文案</button>
+      <button class="text-button danger" id="clearImages" type="button">清空图片</button>
+    </section>
+
+    <div class="workspace-meta">
+      <p><strong id="taskCount">3 个任务</strong><span id="progressText">等待开始</span></p>
+      <button class="button secondary small" id="downloadAll" type="button" disabled>下载全部</button>
+    </div>
+
+    <section class="task-grid" id="taskGrid" aria-live="polite"></section>
+
+    <button class="add-task" id="addTaskBottom" type="button">
+      <span>＋</span>
+      <strong>添加一个修图任务</strong>
+      <small>支持拖入多张图片自动创建任务</small>
+    </button>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <template id="taskTemplate">
+    <article class="task-card">
+      <header class="card-header">
+        <div>
+          <span class="task-number"></span>
+          <input class="task-name" aria-label="任务名称" value="商品主图精修">
+        </div>
+        <div class="card-header-actions">
+          <span class="status-badge">待上传</span>
+          <button class="more-button" type="button" aria-label="删除任务">×</button>
+        </div>
+      </header>
+
+      <div class="image-stage">
+        <input class="file-input" type="file" accept="image/*" hidden>
+        <button class="upload-zone" type="button">
+          <span class="upload-icon">＋</span>
+          <strong>上传原图</strong>
+          <small>拖拽图片到这里，或点击选择</small>
+        </button>
+        <div class="image-preview" hidden>
+          <img alt="待处理图片">
+          <div class="loading-layer" hidden>
+            <span class="scan-line"></span>
+            <strong>正在生成</strong>
+            <small>理解画面与修改要求</small>
+          </div>
+          <div class="result-label" hidden>已生成</div>
+          <button class="replace-image" type="button">更换图片</button>
+        </div>
+      </div>
+
+      <div class="prompt-block">
+        <label>告诉 AI 怎么改</label>
+        <textarea class="prompt-input" rows="3" placeholder="例如：去掉背景杂物，提亮人物肤色，整体保持自然真实"></textarea>
+        <div class="prompt-suggestions" aria-label="快捷指令">
+          <button type="button">干净白底</button>
+          <button type="button">自然提亮</button>
+          <button type="button">增强质感</button>
+        </div>
+      </div>
+
+      <div class="card-settings">
+        <label><span>模型</span><select class="model-select"><option>Nano 2</option><option>Nano 2 Pro</option><option>Banana Pro</option></select></label>
+        <label><span>比例</span><select class="ratio-select"><option>原图</option><option>1:1</option><option>3:4</option><option>4:3</option><option>9:16</option></select></label>
+        <label><span>画质</span><select class="quality-select"><option>2K</option><option>4K</option><option>高清</option></select></label>
+      </div>
+
+      <div class="card-footer">
+        <button class="history-button" type="button" disabled>历史 0</button>
+        <button class="download-button" type="button" disabled>下载</button>
+        <button class="generate-button" type="button">开始生成</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
