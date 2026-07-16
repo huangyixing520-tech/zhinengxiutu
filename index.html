@@ -32,6 +32,39 @@
       </div>
     </section>
 
+    <nav class="mode-switch" aria-label="修图模式">
+      <button class="mode-button active" data-mode="free" type="button">
+        <strong>自由修图</strong>
+        <small>每张图使用独立指令</small>
+      </button>
+      <button class="mode-button" data-mode="identity" type="button">
+        <strong>统一人物</strong>
+        <small>多张场景图共用一个参考模特</small>
+      </button>
+    </nav>
+
+    <section class="identity-panel" id="identityPanel" aria-label="统一人物工作流" hidden>
+      <div class="identity-copy">
+        <span class="scenario-mark">人物统一</span>
+        <h2>10 张场景图，换成同一个模特</h2>
+        <p>只参考第 11 张图的人物身份。原图的服装、姿势、构图、背景和光线保持不变。</p>
+        <input id="sceneFiles" type="file" accept="image/*" multiple hidden>
+        <button class="button secondary" id="uploadScenes" type="button">批量上传场景图</button>
+      </div>
+      <div class="reference-box">
+        <input id="referenceFile" type="file" accept="image/*" hidden>
+        <button class="reference-upload" id="uploadReference" type="button">
+          <span class="upload-icon">＋</span>
+          <span><strong>上传参考模特</strong><small>建议使用正脸清晰、无遮挡的照片</small></span>
+        </button>
+        <div class="reference-preview" id="referencePreview" hidden>
+          <img alt="统一人物参考图">
+          <div><strong>统一人物参考</strong><small>已绑定到全部任务</small></div>
+          <button type="button" id="replaceReference">更换</button>
+        </div>
+      </div>
+    </section>
+
     <section class="batch-panel" aria-label="批量设置">
       <div class="batch-title">
         <span>批量设置</span>
@@ -118,7 +151,7 @@
       </div>
 
       <div class="prompt-block">
-        <label>告诉 AI 怎么改</label>
+        <div class="prompt-label"><label>告诉 AI 怎么改</label><span class="reference-link" hidden>已绑定统一人物</span></div>
         <textarea class="prompt-input" rows="3" placeholder="例如：去掉背景杂物，提亮人物肤色，整体保持自然真实"></textarea>
         <div class="prompt-suggestions" aria-label="快捷指令">
           <button type="button">干净白底</button>

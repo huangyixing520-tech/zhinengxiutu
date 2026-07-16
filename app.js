@@ -3,6 +3,9 @@ const template = document.querySelector('#taskTemplate');
 const toast = document.querySelector('#toast');
 let taskId = 0;
 let toastTimer;
+let workflowMode = 'free';
+let referenceImage = '';
+const identityPrompt = '将画面中的模特替换为参考图中的人物，仅参考人物身份与面部特征，保持原图服装、姿势、构图、背景和光线不变，结果自然真实';
 
 function notify(message) {
   toast.textContent = message;
@@ -50,8 +53,8 @@ async function loadImage(card, file) {
   setStatus(card, 'ready', '待生成');
 }
 
-function editImage(source, prompt) {
-  // Prototype adapter: replace this function with your Nano 2 image-edit API call.
+function editImage(source, prompt, reference) {
+  // Prototype adapter: send source + prompt + reference to your Nano 2 image-edit API.
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => {
@@ -86,6 +89,11 @@ async function generate(card) {
     notify('请先上传原图');
     return;
   }
+  if (workflowMode === 'identity' && !referenceImage) {
+    setStatus(card, 'error', '缺少参考人物');
+    notify('请先上传第 11 张参考模特图片');
+    return;
+  }
   const prompt = card.querySelector('.prompt-input').value.trim();
   if (!prompt) {
     setStatus(card, 'error', '缺少指令');
@@ -102,7 +110,7 @@ async function generate(card) {
   setStatus(card, 'generating', '生成中');
 
   try {
-    const result = await editImage(card.dataset.original, prompt);
+    const result = await editImage(card.dataset.original, prompt, workflowMode === 'identity' ? referenceImage : '');
     await new Promise(resolve => setTimeout(resolve, 1100));
     card.dataset.result = result;
     card.querySelector('.image-preview img').src = result;
@@ -137,6 +145,10 @@ function makeTask(file) {
   card.dataset.id = taskId;
   card.dataset.status = 'empty';
   card.querySelector('.task-name').value = `修图任务 ${taskId}`;
+  if (workflowMode === 'identity') {
+    card.querySelector('.prompt-input').value = identityPrompt;
+    card.querySelector('.reference-link').hidden = false;
+  }
   const input = card.querySelector('.file-input');
   const upload = card.querySelector('.upload-zone');
 
@@ -184,7 +196,46 @@ function addTask() {
   card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 }
 
+function setMode(mode) {
+  workflowMode = mode;
+  document.querySelectorAll('.mode-button').forEach(button => button.classList.toggle('active', button.dataset.mode === mode));
+  document.querySelector('#identityPanel').hidden = mode !== 'identity';
+  [...grid.children].forEach(card => {
+    const link = card.querySelector('.reference-link');
+    link.hidden = mode !== 'identity';
+    if (mode === 'identity' && !card.querySelector('.prompt-input').value.trim()) card.querySelector('.prompt-input').value = identityPrompt;
+  });
+  notify(mode === 'identity' ? '已切换到统一人物模式' : '已切换到自由修图模式');
+}
+
+async function loadReference(file) {
+  if (!file?.type.startsWith('image/')) return notify('请选择参考人物图片');
+  referenceImage = await readFile(file);
+  document.querySelector('#referencePreview img').src = referenceImage;
+  document.querySelector('#uploadReference').hidden = true;
+  document.querySelector('#referencePreview').hidden = false;
+  document.querySelectorAll('.reference-link').forEach(link => link.hidden = false);
+  notify('参考人物已绑定到全部任务');
+}
+
+function loadSceneFiles(files) {
+  const images = [...files].filter(file => file.type.startsWith('image/'));
+  if (!images.length) return notify('没有检测到场景图片');
+  grid.replaceChildren();
+  images.forEach((file, index) => {
+    const card = makeTask(file);
+    card.querySelector('.task-name').value = `场景图 ${index + 1}`;
+  });
+  notify(`已创建 ${images.length} 个统一人物任务`);
+}
+
 document.querySelectorAll('#addTaskTop, #addTaskBottom').forEach(button => button.addEventListener('click', addTask));
+document.querySelectorAll('.mode-button').forEach(button => button.addEventListener('click', () => setMode(button.dataset.mode)));
+document.querySelector('#uploadScenes').addEventListener('click', () => document.querySelector('#sceneFiles').click());
+document.querySelector('#sceneFiles').addEventListener('change', event => loadSceneFiles(event.target.files));
+document.querySelector('#uploadReference').addEventListener('click', () => document.querySelector('#referenceFile').click());
+document.querySelector('#replaceReference').addEventListener('click', () => document.querySelector('#referenceFile').click());
+document.querySelector('#referenceFile').addEventListener('change', event => loadReference(event.target.files[0]));
 document.querySelector('#applyGlobal').addEventListener('click', () => {
   const settings = ['Model', 'Ratio', 'Quality'];
   settings.forEach(name => {
@@ -210,6 +261,7 @@ document.querySelector('#clearImages').addEventListener('click', () => {
   notify('已清空全部图片');
 });
 document.querySelector('#runAll').addEventListener('click', async () => {
+  if (workflowMode === 'identity' && !referenceImage) return notify('请先上传第 11 张参考模特图片');
   const cards = [...grid.children].filter(card => card.dataset.original && card.querySelector('.prompt-input').value.trim());
   if (!cards.length) return notify('请先为任务添加图片和修图指令');
   await Promise.all(cards.map(generate));
